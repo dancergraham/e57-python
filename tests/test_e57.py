@@ -1,3 +1,5 @@
+import pathlib
+
 import numpy as np
 import pytest
 
@@ -202,3 +204,15 @@ def test_invalid_points_rows_aligned():
     np.testing.assert_allclose(pointcloud.points, xyz, atol=1e-9)
     np.testing.assert_allclose(pointcloud.color, rgb, atol=1e-6)
     np.testing.assert_allclose(pointcloud.intensity[:, 0], intensity, atol=1e-6)
+
+
+def test_corrupt_point_data(tmp_path):
+    """Valid header and XML but garbage point data raises RuntimeError, not a panic."""
+    good = pathlib.Path("testdata/bunnyFloat.e57").read_bytes()
+    xml_offset = int.from_bytes(good[24:32], "little")  # header: XML physical offset
+    bad = bytearray(good)
+    bad[2000 : xml_offset - 2000] = b"\xff" * (xml_offset - 4000)
+    path = tmp_path / "corrupt.e57"
+    path.write_bytes(bad)
+    with pytest.raises(RuntimeError, match="Failed to read data packet"):
+        e57.read_points(str(path))
