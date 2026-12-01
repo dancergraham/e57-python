@@ -1,5 +1,5 @@
 [build-system]
-requires = ["maturin>=1.13,<2.0"]
+requires = ["maturin>=1.16.0,<2.0"]
 build-backend = "maturin"
 
 [project]
@@ -14,7 +14,7 @@ authors = [
 ]
 requires-python = ">=3.11"
 dependencies = [
-    'numpy>=2,<3',
+    'numpy>=2.4.6,<3',
 ]
 keywords = ["pointcloud", "point-cloud", "e57", "lidar", "laser-scanning", "astm-e2807"]
 classifiers = [
@@ -42,7 +42,7 @@ classifiers = [
 
 [project.optional-dependencies]
 test = [
-    'pytest>=9,<10',
+    'pytest>=9.2.0,<10',
 ]
 
 [tool.ruff.lint]
