@@ -4,6 +4,7 @@ use std::io::BufReader;
 use ::e57::{CartesianCoordinate, E57Reader};
 use numpy::ndarray::Array2;
 use numpy::{IntoPyArray, PyArray2};
+use pyo3::exceptions::PyRuntimeError;
 use pyo3::prelude::*;
 
 // Keep these docs in sync with e57.pyi.
@@ -76,7 +77,7 @@ unsafe fn read_points(py: Python<'_>, filepath: &str) -> PyResult<E57> {
     for pointcloud in pointclouds {
         let mut iter = file
             .pointcloud_simple(&pointcloud)
-            .expect("this file should contain a pointcloud");
+            .map_err(|e| PyRuntimeError::new_err(e.to_string()))?;
         iter.spherical_to_cartesian(true);
         iter.cartesian_to_spherical(false);
         iter.intensity_to_color(true);
@@ -84,7 +85,7 @@ unsafe fn read_points(py: Python<'_>, filepath: &str) -> PyResult<E57> {
         iter.apply_pose(true);
 
         for p in iter {
-            let p = p.expect("Unable to read next point");
+            let p = p.map_err(|e| PyRuntimeError::new_err(e.to_string()))?;
             // Invalid points are skipped entirely, so colour and intensity
             // stay row-aligned with the points that are kept.
             let CartesianCoordinate::Valid { x, y, z } = p.cartesian else {
