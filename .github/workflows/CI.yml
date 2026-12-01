@@ -198,9 +198,10 @@ jobs:
           pytest
 
   macos:
-    # macOS arm64 runners are capacity-constrained and jobs often go unassigned,
-    # so only build on main, tags and manual runs; attest/publish still gate on it.
-    if: ${{ github.event_name != 'pull_request' }}
+    # macOS arm64 runners are capacity-constrained and jobs often go unassigned
+    # for 15 minutes and get cancelled. Don't let that fail PR runs; on main and
+    # tags it still fails the run, and attest/publish still gate on it.
+    continue-on-error: ${{ github.event_name == 'pull_request' }}
     runs-on: ${{ matrix.platform.runner }}
     timeout-minutes: 30
     strategy:
