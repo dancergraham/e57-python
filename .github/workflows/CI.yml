@@ -68,13 +68,22 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: 3.14
+      # The maturin container downloads maturin from GitHub releases with an
+      # unretried curl | tar, which fails intermittently; retry the build once.
       - name: Build wheels
+        id: build
+        continue-on-error: true
         uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
-        with:
+        with: &linux-build
           target: ${{ matrix.platform.target }}
+          maturin-version: v1.16.0
           args: --release --out dist --find-interpreter
           sccache: ${{ !startsWith(github.ref, 'refs/tags/') }}
           manylinux: auto
+      - name: Build wheels (retry)
+        if: ${{ steps.build.outcome == 'failure' }}
+        uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
+        with: *linux-build
       - name: Upload wheels
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -109,12 +118,19 @@ jobs:
         with:
           python-version: 3.14
       - name: Build wheels
+        id: build
+        continue-on-error: true
         uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
-        with:
+        with: &musl-build
           target: ${{ matrix.platform.target }}
+          maturin-version: v1.16.0
           args: --release --out dist --find-interpreter
           sccache: ${{ !startsWith(github.ref, 'refs/tags/') }}
           manylinux: musllinux_1_2
+      - name: Build wheels (retry)
+        if: ${{ steps.build.outcome == 'failure' }}
+        uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
+        with: *musl-build
       - name: Upload wheels
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -153,11 +169,18 @@ jobs:
             3.15
           architecture: ${{ matrix.platform.target }}
       - name: Build wheels
+        id: build
+        continue-on-error: true
         uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
-        with:
+        with: &windows-build
           target: ${{ matrix.platform.target }}
+          maturin-version: v1.16.0
           args: --release --out dist --find-interpreter
           sccache: ${{ !startsWith(github.ref, 'refs/tags/') }}
+      - name: Build wheels (retry)
+        if: ${{ steps.build.outcome == 'failure' }}
+        uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
+        with: *windows-build
       - name: Upload wheels
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -198,11 +221,18 @@ jobs:
             3.14
             3.15
       - name: Build wheels
+        id: build
+        continue-on-error: true
         uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
-        with:
+        with: &macos-build
           target: ${{ matrix.platform.target }}
+          maturin-version: v1.16.0
           args: --release --out dist --find-interpreter
           sccache: ${{ !startsWith(github.ref, 'refs/tags/') }}
+      - name: Build wheels (retry)
+        if: ${{ steps.build.outcome == 'failure' }}
+        uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
+        with: *macos-build
       - name: Upload wheels
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
