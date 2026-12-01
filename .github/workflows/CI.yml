@@ -56,7 +56,10 @@ jobs:
         platform:
           - runner: ubuntu-latest
             target: x86_64
-          - runner: ubuntu-latest
+          # Native arm64 runner: no cross-compile, and pytest runs without QEMU.
+          # Stay on 24.04: the manylinux2014 (CentOS 7) container can't
+          # resolve its yum mirrors on the 26.04 images.
+          - runner: ubuntu-24.04-arm
             target: aarch64
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -77,24 +80,16 @@ jobs:
         with:
           name: wheels-linux-${{ matrix.platform.target }}
           path: dist
+      # x86_64 wheels are tested across interpreters by the pytest job.
       - name: pytest
-        if: ${{ !startsWith(matrix.platform.target, 'x86') }}
-        uses: uraimo/run-on-arch-action@1e2c619f81e6d8609845ea1d2f443a778df1ac68 # v3
-        with:
-          arch: ${{ matrix.platform.target }}
-          distro: ubuntu24.04
-          githubToken: ${{ github.token }}
-          install: |
-            apt-get update
-            apt-get install -y --no-install-recommends python3 python3-venv
-          run: |
-            set -e
-            python3 -m venv .venv
-            . .venv/bin/activate
-            pip install -U pip pytest
-            pip install "numpy>=2,<3"
-            pip install e57 --no-index --find-links dist --force-reinstall --no-deps
-            pytest
+        if: ${{ matrix.platform.target == 'aarch64' }}
+        run: |
+          set -e
+          python3 -m venv .venv
+          source .venv/bin/activate
+          pip install "numpy>=2,<3" pytest
+          pip install e57 --no-index --find-links dist --force-reinstall --no-deps
+          pytest
 
   musllinux:
     runs-on: ${{ matrix.platform.runner }}
@@ -104,7 +99,7 @@ jobs:
         platform:
           - runner: ubuntu-latest
             target: x86_64
-          - runner: ubuntu-latest
+          - runner: ubuntu-24.04-arm
             target: aarch64
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -125,23 +120,14 @@ jobs:
         with:
           name: wheels-musllinux-${{ matrix.platform.target }}
           path: dist
+      # The runner arch matches the target, so Alpine runs natively.
       - name: pytest
-        if: ${{ !startsWith(matrix.platform.target, 'x86') }}
-        uses: uraimo/run-on-arch-action@1e2c619f81e6d8609845ea1d2f443a778df1ac68 # v3
-        with:
-          arch: ${{ matrix.platform.target }}
-          distro: alpine_latest
-          githubToken: ${{ github.token }}
-          install: |
-            apk add py3-virtualenv
-          run: |
-            set -e
-            python3 -m virtualenv .venv
-            source .venv/bin/activate
-            pip install pytest
-            pip install "numpy>=2,<3"
-            pip install e57 --no-index --find-links dist --force-reinstall --no-deps
-            pytest
+        run: |
+          docker run --rm -e PYTHONDONTWRITEBYTECODE=1 -v "$PWD":/io -w /io python:3.14-alpine sh -euc '
+            pip install --root-user-action=ignore "numpy>=2,<3" pytest
+            pip install --root-user-action=ignore e57 --no-index --find-links dist --force-reinstall --no-deps
+            pytest -p no:cacheprovider
+          '
 
   windows:
     runs-on: ${{ matrix.platform.runner }}
