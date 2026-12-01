@@ -24,6 +24,10 @@ updates:
 
   - package-ecosystem: pip
     directory: /
+    # e57 is a library: keep lower bounds wide, only extend upper bounds.
+    # The default "auto" strategy misdetects it as an app whenever the
+    # pyproject description differs from the summary on PyPI.
+    versioning-strategy: widen
     schedule:
       interval: monthly
     groups:
