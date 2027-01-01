@@ -19,9 +19,9 @@ dependencies = [
 
 [[package]]
 name = "e57"
-version = "0.11.14"
+version = "0.11.15"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "24d81940bab8d2040f5175030abe9ba15df7a9d4f582209ebe13c9e10d0422b7"
+checksum = "57c2a99f740b1debac0d82d9072062660665b1fc066f5971e454f2a4e7db5893"
 dependencies = [
  "crc32c",
  "roxmltree",
