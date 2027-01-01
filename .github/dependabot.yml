@@ -27,7 +27,9 @@ updates:
     # e57 is a library: keep lower bounds wide, only extend upper bounds.
     # The default "auto" strategy misdetects it as an app whenever the
     # pyproject description differs from the summary on PyPI.
-    versioning-strategy: widen
+    # "widen" reached the pip updater as null (see PR #80), so it fell back to
+    # "auto". For ranges, this does the same: unchanged if already satisfied.
+    versioning-strategy: increase-if-necessary
     schedule:
       interval: monthly
     groups:
